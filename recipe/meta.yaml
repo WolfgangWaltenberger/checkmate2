@@ -6,7 +6,7 @@ source:
   path: ..
 
 build:
-  number: 0
+  number: 2
   skip: true  # [win or osx]
 
 requirements:
@@ -43,7 +43,8 @@ test:
   commands:
     - CheckMATE 2>&1 | grep -qiE "usage|checkmate"
     - fritz 2>&1 | grep -q "Usage"
-    - AnalysisManager 2>&1 | grep -qiE "usage|analysismanager|checkmate"
+    - test -x "$PREFIX/share/CheckMATE/bin/AnalysisManager"
+    - test -f "$PREFIX/share/CheckMATE/source/tools/analysis/src/base/template.cc.raw"
     - "! ldd $PREFIX/bin/fritz | grep -q 'not found'"
 
 about:

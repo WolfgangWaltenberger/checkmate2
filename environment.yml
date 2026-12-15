@@ -1,0 +1,62 @@
+# Conda environment for building and running CheckMATE2.
+#
+#   conda env create -f environment.yml
+#   conda activate checkmate2
+#
+# Build from source (inside the activated environment), for example:
+#
+#   autoreconf -i -f
+#   ./configure \
+#     --with-delphes="$CONDA_PREFIX" \
+#     --with-hepmc="$CONDA_PREFIX" \
+#     --with-pythia="$CONDA_PREFIX" \
+#     --with-onnx="$CONDA_PREFIX" \
+#     --with-python="$CONDA_PREFIX/bin/python"
+#   make -j4
+#   make install
+#
+# Notes:
+# - MadGraph5_aMC@NLO (conda-forge: mg5amcnlo) pins python_abi 3.10/3.11 and
+#   therefore conflicts with this env's python 3.14 (pinned by the root build).
+#   It lives in a dedicated side env instead -- see environment-mg5.yml.
+#   ./my_configure picks it up automatically via --with-madgraph.
+# - The bundled MG5toPy8 plugin (tools/fritz/include/pythiahandler/MG5toPy8.h)
+#   is patched locally for the Pythia 8.3 API (Info::errorMsg removal,
+#   shared_ptr LHAupPtr) -- Pythia 8.3xx from conda-forge works out of the box
+#   with ./my_configure.
+# - ONNX Runtime is optional and only needed for analyses using ONNX models.
+# - pyhf/spey are optional and only needed for multi-bin/likelihood fits (-mb).
+name: checkmate2
+channels:
+  - conda-forge
+dependencies:
+  - python >=3.10
+  # Core dependencies (required)
+  - root >=6.32.14
+  - delphes >=3.5
+  - hepmc2
+  # FastJet headers: CheckMATE includes external/fastjet/... (bundled in a
+  # standard Delphes tree; conda-forge ships it as a separate package)
+  - fastjet-cxx
+  - fastjet-cxx-devel
+  - numpy
+  - scipy
+  # Build tools
+  - cxx-compiler
+  - autoconf
+  - automake
+  - libtool
+  - make
+  - pkg-config
+  # Optional: event generation / showering (Pythia 8.2 series supported)
+  - pythia8
+  # Optional: ONNX-based analyses (e.g. atlas_2106_09609, atlas_2211_08028)
+  - onnxruntime-cpp
+  # Optional: multi-bin likelihood fits (-mb / -mod simple|full|fullpyhf)
+  - pyhf
+  - jsonpatch
+  - pip
+  - pip:
+      # Full-likelihood / combination support (used by -mod full and spey modes)
+      - "spey>=0.2.0"
+      - "spey-pyhf>=0.2.0"

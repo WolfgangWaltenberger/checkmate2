@@ -1,0 +1,18 @@
+# Dedicated environment for MadGraph5_aMC@NLO (conda-forge: `mg5amcnlo`).
+#
+# Why a separate env: every mg5amcnlo build pins python_abi 3.10/3.11, which
+# conflicts with the checkmate2 env's python 3.14 (pinned by the root build).
+# CheckMATE only needs the location of the MG5 tree, which ./my_configure
+# passes automatically via --with-madgraph.
+#
+#   conda env create -f environment-mg5.yml
+#   conda env list        # expect: mg5
+#
+# The MG5 installation tree then lives at:
+#   $(conda info --base)/envs/mg5/MG5_aMC
+#
+name: mg5
+channels:
+  - conda-forge
+dependencies:
+  - mg5amcnlo >=3.5.7

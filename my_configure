@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Configure CheckMATE inside the checkmate2 conda env, using the
+# conda-forge Delphes 3.5.1 instead of a standalone Delphes build.
+#
+# Why the odd arguments:
+#   m4/delphes.m4 derives both -I and -L from the single --with-delphes dir,
+#   but conda splits Delphes into $CONDA_PREFIX/include and $CONDA_PREFIX/lib.
+#   We therefore hand configure the include dir and sneak the lib dir in
+#   through LDFLAGS (automake appends LDFLAGS to every link line):
+#     --with-delphes=$CONDA_PREFIX/include
+#       -> header check finds classes/DelphesClasses.h, ExRootAnalysis/...
+#          (the extra -I.../external is nonexistent and silently ignored)
+#     LDFLAGS="-L$CONDA_PREFIX/lib ..."
+#       -> real lib search path for -lDelphes/-lEG, overriding the bogus -L
+#     -Wl,-rpath,$CONDA_PREFIX/lib
+#       -> runtime path baked into binaries (conda does not set LD_LIBRARY_PATH)
+#
+# Extra arguments are passed through, e.g.:
+#   ./my_configure --with-madgraph=/path/to/MG5
+# Pythia8 & HepMC2 are prefix-based in their m4 files (DIR/include, DIR/lib),
+# so the conda env root works directly -- no LDFLAGS trick needed:
+#   m4/pythia.m4: -I$DIR/include -L$DIR/lib -lpythia8, rpath $DIR/lib
+#   m4/hepmc.m4:  -I$DIR/include -L$DIR/lib -lHepMC -lHepMCfio
+# PYTHIAXMLDIR from the m4 points at a nonexistent $PREFIX/xmldir, but it is
+# a dead variable (nothing consumes it); at runtime Pythia finds its XML via
+# conda's activate-pythia8.sh (share/Pythia8/xmldoc).
+#
+# MadGraph5 lives in the dedicated side env `mg5` (see environment-mg5.yml):
+# conda-forge's mg5amcnlo pins python_abi 3.10/3.11 and cannot be co-installed
+# with this env's python 3.14. The m4 expects DIR/bin/mg5_aMC, and CheckMATE
+# uses DIR as mg5_path (MG5 tree root), so we point at the sibling env's tree:
+#   <base>/envs/mg5/MG5_aMC
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Include-layout shim: CheckMATE sources include "external/ExRootAnalysis/...
+# and "external/fastjet/... (present in a standard Delphes tree under
+# external/), but conda flattens those into $PREFIX/include. Create a
+# repo-local compat dir of symlinks and add it to CPPFLAGS so the includes
+# resolve -- no repo sources or conda packages are modified.
+COMPAT_DIR="$REPO_DIR/compat/external"
+mkdir -p "$COMPAT_DIR"
+for d in ExRootAnalysis fastjet; do
+  if [ -d "$CONDA_PREFIX/include/$d" ]; then
+    ln -sfn "$CONDA_PREFIX/include/$d" "$COMPAT_DIR/$d"
+  else
+    echo "NOTE: $CONDA_PREFIX/include/$d missing (fastjet-cxx-devel installed?)" >&2
+  fi
+done
+
+# ROOT 6.40 is configured with C++20 (202002L); CheckMATE's configure.ac only
+# requests C++11, so the build defaults to gnu++17 and ROOT headers emit a
+# -Wcpp mismatch warning. Match ROOT's standard explicitly.
+CXXFLAGS="${CXXFLAGS:+$CXXFLAGS }-std=gnu++20"
+MG5_DIR="$CONDA_PREFIX/../mg5/MG5_aMC"
+
+ARGS=(
+    --with-delphes="$CONDA_PREFIX/include"
+    --with-pythia="$CONDA_PREFIX"
+    --with-hepmc="$CONDA_PREFIX"
+    CPPFLAGS="-I$REPO_DIR/compat"
+    CXXFLAGS="$CXXFLAGS"
+    LDFLAGS="-L$CONDA_PREFIX/lib -Wl,-rpath,$CONDA_PREFIX/lib"
+)
+
+# add --with-madgraph unless the caller passed their own
+with_madgraph=0
+for a in "$@"; do
+  case "$a" in --with-madgraph*) with_madgraph=1 ;; esac
+done
+if [ "$with_madgraph" = 0 ]; then
+  if [ -x "$MG5_DIR/bin/mg5_aMC" ]; then
+    ARGS+=(--with-madgraph="$MG5_DIR")
+  else
+    echo "NOTE: MadGraph5 not found at $MG5_DIR" >&2
+    echo "      create the side env with: conda env create -f environment-mg5.yml" >&2
+    echo "      continuing without --with-madgraph (CheckMATE will download MG5 during make)" >&2
+  fi
+fi
+
+exec ./configure "${ARGS[@]}" "$@"

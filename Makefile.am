@@ -11,7 +11,7 @@ export LD_RUN_PATH
 export LD_LIBRARY_PATH
 export DYLD_LIBRARY_PATH
 
-all-local: bin/CheckMATE data/cards/mg5_default_me5_configuration.txt bin/13tev_test.in bin/13tev_testfull2.in
+all-local: bin/CheckMATE data/cards/mg5_default_me5_configuration.txt bin/13tev_test.in bin/13tev_testfull2.in bin/AnalysisManager download.sh
 	@chmod +x bin/CheckMATE
 	@chmod +x bin/AnalysisManager
 	@echo "========================================="

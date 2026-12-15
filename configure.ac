@@ -1,8 +1,8 @@
 #                                               -*- Autoconf -*-
 # Process this file with autoconf to produce a configure script.
 
-AC_PREREQ([2.63])
-AC_INIT(CheckMATE, 2.5, krolb@fuw.edu.pl)
+AC_PREREQ([2.73])
+AC_INIT([CheckMATE],[2.5],[krolb@fuw.edu.pl])
 AC_PREFIX_DEFAULT([`pwd`])
 sourcedir=$ac_default_prefix
 AC_ARG_WITH([resultsdir],
@@ -18,7 +18,15 @@ AC_PROG_CXX
 LT_INIT()
 
 AC_LANG([C++])
-AC_HEADER_STDC
+m4_warn([obsolete],
+[The preprocessor macro 'STDC_HEADERS' is obsolete.
+  Except in unusual embedded environments, you can safely include all
+  C89 headers unconditionally.])dnl
+# Autoupdate added the next two lines to ensure that your configure
+# script's behavior did not change.  They are probably safe to remove.
+AC_CHECK_INCLUDES_DEFAULT
+AC_PROG_EGREP
+
 AC_CHECK_HEADERS([iostream])
 AC_CHECK_HEADERS([ostream])
 AC_CHECK_HEADERS([fstream])

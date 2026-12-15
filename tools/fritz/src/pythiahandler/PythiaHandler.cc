@@ -235,7 +235,11 @@ void PythiaHandler::setup(Properties props) {
     if(mgParamCard != "") madgraph->addCard(mgParamCard,"param_card.dat");
     if(mgRunCard != "") madgraph->addCard(mgRunCard,"run_card.dat");
     if(mgConfigCard != "") madgraph->addCard(mgConfigCard,"me5_configuration.txt");
-    mainPythia->setLHAupPtr(madgraph);
+    // Pythia 8.3 takes ownership via std::shared_ptr (LHAupPtr); hand over a
+    // non-owning shared_ptr so PythiaHandler keeps managing the lifetime
+    // (delete madgraph below) and nothing is double-freed.
+    mainPythia->setLHAupPtr(std::shared_ptr<Pythia8::LHAup>(
+        madgraph, [](Pythia8::LHAup*) {}));
     
     // Set LHE file by hand
     //if(!madgraph->setInit())

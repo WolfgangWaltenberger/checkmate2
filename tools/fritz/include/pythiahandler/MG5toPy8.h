@@ -6,6 +6,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
+// Pythia 8.3 removed Info::errorMsg(); report plugin errors via std::cerr.
+inline void lhaErrorMsg(const std::string& msg) {
+  std::cerr << "LHAupMadgraph Error: " << msg << std::endl;
+}
+
 using namespace std;
 
 namespace Pythia8 {
@@ -226,12 +231,12 @@ bool LHAupMadgraph::setSeed(int seedIn, int runsIn) {
   if (seed < 0) {
     seed = pythia->settings.mode("Random:seed");
     if (seed < 1) {
-      pythia->info.errorMsg("Error from LHAupMadgraph::setSeed: the given "
+      lhaErrorMsg("Error from LHAupMadgraph::setSeed: the given "
                             "Pythia seed is less than 1."); return false;}
   }
   runs = runsIn;
   if (seed * runs > 30081 * 30081) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setSeed: the given seed "
+    lhaErrorMsg("Error from LHAupMadgraph::setSeed: the given seed "
                           "exceeds the MadGraph limit."); return false;}
   nRuns = 0;
   return true;
@@ -299,7 +304,7 @@ bool LHAupMadgraph::generate() {
   setenv("HOME", home, 1);
   if (!success) {orig.close(); return false;}
   else if (access((dir + "/Cards/run_card.dat").c_str(), F_OK) == -1) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::generate: MadGraph "
+    lhaErrorMsg("Error from LHAupMadgraph::generate: MadGraph "
                           "failed to produce run_card.dat");
     orig.close(); return false;
   }
@@ -378,15 +383,15 @@ bool LHAupMadgraph::run(int eventsIn, int seedIn) {
 
   if (!pythia) return false;
   if (nRuns >= runs) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::run: maximum number "
+    lhaErrorMsg("Error from LHAupMadgraph::run: maximum number "
                           "of allowed runs exceeded."); return false;}
 
   if (access((dir + "/run.sh").c_str(), F_OK) == -1){
-    pythia->info.errorMsg("Error from LHAupMadgraph::run: "
+    lhaErrorMsg("Error from LHAupMadgraph::run: "
                           "Cannot find run.sh."); return false;}
 
   if (seed < 0 && !setSeed(seed, runs)) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::run: "
+    lhaErrorMsg("Error from LHAupMadgraph::run: "
                           "Cannot set seed."); return false;}
   
   if (seedIn < 0) seedIn = (seed - 1) * runs + nRuns + 1;
@@ -395,7 +400,7 @@ bool LHAupMadgraph::run(int eventsIn, int seedIn) {
   if (!execute(line.str())) return false;
   if (access(lhegz.c_str(), F_OK) == -1) {
 
-    pythia->info.errorMsg("Error from LHAupMadgraph::run: "
+    lhaErrorMsg("Error from LHAupMadgraph::run: "
                           "could not read LHEfile.");
     return false;
   }
@@ -416,12 +421,12 @@ bool LHAupMadgraph::reader(bool init) {
   if (lhef) delete lhef;
   bool setScales(pythia->settings.flag("Beams:setProductionScalesFromLHEF"));
 
-  lhef = new LHAupLHEF(&pythia->info, lhegz.c_str(), NULL, false, setScales);
+  lhef = new LHAupLHEF(const_cast<Pythia8::Info*>(&pythia->info), lhegz.c_str(), NULL, false, setScales);
   if (!lhef->setInit()) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::reader: failed to "
+    lhaErrorMsg("Error from LHAupMadgraph::reader: failed to "
                           "initialize the LHEF reader"); return false;}
   if (lhef->sizeProc() != 1) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::reader: number of "
+    lhaErrorMsg("Error from LHAupMadgraph::reader: number of "
                           "processes is not 1"); return false;}
 
   if (init) {
@@ -452,13 +457,13 @@ bool LHAupMadgraph::setInit() {
   if (!pythia) return false;
   //  if (access((dir + "/run.sh").c_str(), F_OK) == -1) {
   if (!configure()) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setInit: failed to "
+    lhaErrorMsg("Error from LHAupMadgraph::setInit: failed to "
 			  "create the MadGraph configuration"); return false;}
   if (!generate()) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setInit: failed to "
+    lhaErrorMsg("Error from LHAupMadgraph::setInit: failed to "
 			  "generate the MadGraph process"); return false;}
   if (!launch()) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setInit: failed to "
+    lhaErrorMsg("Error from LHAupMadgraph::setInit: failed to "
                             "launch the MadGraph process"); return false;}
   //}
   
@@ -479,10 +484,10 @@ bool LHAupMadgraph::setEvent(int) {
   // Run setEvent from the LHEF object and launch MadGraph if failed.
   if (!pythia) return false;
   if (!lhef) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setEvent: LHAupLHEF "
+    lhaErrorMsg("Error from LHAupMadgraph::setEvent: LHAupLHEF "
                           "object not correctly initialized"); return false;}
   if (!lhef->fileFound()) {
-    pythia->info.errorMsg("Error from LHAupMadgraph::setEvent: LHEF "
+    lhaErrorMsg("Error from LHAupMadgraph::setEvent: LHEF "
                           "event file was not found"); return false;}
   if (!lhef->setEvent()) {
     if (!run(events)) return false;

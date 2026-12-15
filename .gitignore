@@ -34,6 +34,9 @@ download.sh
 # Include shim with symlinks into the conda env (recreated by ./my_configure)
 /compat/
 
+# conda-build output (local package channel)
+/conda-dist/
+
 # Editor / session backups
 *~
 

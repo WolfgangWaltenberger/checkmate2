@@ -1,7 +1,7 @@
 #                                               -*- Autoconf -*-
 # Process this file with autoconf to produce a configure script.
 
-AC_PREREQ([2.73])
+AC_PREREQ([2.72])
 AC_INIT([CheckMATE],[2.5],[krolb@fuw.edu.pl])
 AC_PREFIX_DEFAULT([`pwd`])
 sourcedir=$ac_default_prefix

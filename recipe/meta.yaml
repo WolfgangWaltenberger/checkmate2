@@ -1,0 +1,59 @@
+package:
+  name: checkmate2
+  version: "2.5.0"
+
+source:
+  path: ..
+
+build:
+  number: 0
+  skip: true  # [win or osx]
+
+requirements:
+  build:
+    - {{ compiler('cxx') }}
+    - autoconf
+    - automake
+    - libtool
+    - m4
+    - perl
+    - make
+    - pkg-config
+  host:
+    - python >=3.10
+    - root >=6.32.14
+    - delphes >=3.5
+    - pythia8
+    - hepmc2
+    - fastjet-cxx-devel
+  run:
+    - python
+    - {{ pin_compatible('root') }}
+    - {{ pin_compatible('delphes') }}
+    - {{ pin_compatible('pythia8') }}
+    - {{ pin_compatible('hepmc2') }}
+    - fastjet-cxx
+    - numpy
+    - scipy
+    # multi-bin / likelihood modes (-mb)
+    - pyhf
+    - jsonpatch
+
+test:
+  commands:
+    - CheckMATE 2>&1 | grep -qiE "usage|checkmate"
+    - fritz 2>&1 | grep -q "Usage"
+    - AnalysisManager 2>&1 | grep -qiE "usage|analysismanager|checkmate"
+    - "! ldd $PREFIX/bin/fritz | grep -q 'not found'"
+
+about:
+  home: https://github.com/WolfgangWaltenberger/checkmate2
+  license: GPL-3.0-or-later
+  license_file: COPYING
+  summary: "CheckMATE 2.5 -- Confronting LHC data with beyond-SM models (conda-forge stack build)"
+
+  # MadGraph5_aMC@NLO is deliberately NOT a dependency (it would pin the env
+  # to python 3.11 via conda-forge's mg5amcnlo). For MG5-based event
+  # generation, install mg5amcnlo in a compatible env and point the
+  # me5_configuration card's mg5_path at it, or pass
+  # --with-madgraph when rebuilding this recipe.

@@ -1,0 +1,67 @@
+# Full conda environment for building and running CheckMATE2: everything in
+# one env -- ROOT, HepMC, FastJet, Delphes, Pythia 8 AND MadGraph5_aMC@NLO,
+# plus the optional ONNX and multi-bin/likelihood extras.
+#
+# This supersedes the environment.yml + environment-mg5.yml split: here the
+# conda-forge mg5amcnlo package is co-installed with the rest of the stack.
+# That only works because mg5amcnlo pins python_abi 3.10/3.11, so this env
+# is pinned to python <3.12 (the standalone environment.yml could use a
+# newer python precisely because it had no MadGraph).
+#
+#   conda env create -f environment_full.yaml
+#   conda activate checkmate2-full
+#
+# Build from source (inside the activated environment), for example:
+#
+#   autoreconf -i -f
+#   ./my_configure --with-madgraph="$CONDA_PREFIX/MG5_aMC"
+#   make -j4
+#   make install
+#
+# Notes:
+# - The MG5 installation tree lives inside this env at $CONDA_PREFIX/MG5_aMC
+#   (not in a sibling env), so ./my_configure's side-env lookup will not find
+#   it -- pass --with-madgraph="$CONDA_PREFIX/MG5_aMC" explicitly, as above.
+# - The bundled MG5toPy8 plugin (tools/fritz/include/pythiahandler/MG5toPy8.h)
+#   is patched locally for the Pythia 8.3 API (Info::errorMsg removal,
+#   shared_ptr LHAupPtr) -- Pythia 8.3xx from conda-forge works out of the box
+#   with ./my_configure.
+# - ONNX Runtime is optional and only needed for analyses using ONNX models.
+# - pyhf/spey are optional and only needed for multi-bin/likelihood fits (-mb).
+name: checkmate2-full
+channels:
+  - conda-forge
+dependencies:
+  # python <3.12: conda-forge's mg5amcnlo pins python_abi 3.10/3.11
+  - python >=3.10,<3.12
+  # Core dependencies (required)
+  - root >=6.32.14
+  - delphes >=3.5
+  - hepmc2
+  # FastJet headers: CheckMATE includes external/fastjet/... (bundled in a
+  # standard Delphes tree; conda-forge ships it as a separate package)
+  - fastjet-cxx
+  - fastjet-cxx-devel
+  - numpy
+  - scipy
+  # Build tools
+  - cxx-compiler
+  - autoconf
+  - automake
+  - libtool
+  - make
+  - pkg-config
+  # Event generation / showering (Pythia 8.2 series supported)
+  - pythia8
+  # MadGraph5_aMC@NLO, co-installed in this env (requires python <3.12)
+  - mg5amcnlo >=3.5.7
+  # Optional: ONNX-based analyses (e.g. atlas_2106_09609, atlas_2211_08028)
+  - onnxruntime-cpp
+  # Optional: multi-bin likelihood fits (-mb / -mod simple|full|fullpyhf)
+  - pyhf
+  - jsonpatch
+  - pip
+  - pip:
+      # Full-likelihood / combination support (used by -mod full and spey modes)
+      - "spey>=0.2.0"
+      - "spey-pyhf>=0.2.0"

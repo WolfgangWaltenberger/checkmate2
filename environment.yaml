@@ -1,0 +1,48 @@
+# Minimal conda environment for building and running CheckMATE2.
+#
+# This is the stripped-down variant: no Pythia, no Delphes, no MadGraph.
+# For the all-in-one environment (Pythia + Delphes + MadGraph + optional
+# extras) see environment_full.yaml.
+#
+#   conda env create -f environment.yaml
+#   conda activate checkmate2
+#
+# Build from source (inside the activated environment), for example:
+#
+#   autoreconf -i -f
+#   ./configure \
+#     --with-hepmc="$CONDA_PREFIX" \
+#     --with-python="$CONDA_PREFIX/bin/python"
+#   make -j4
+#   make install
+#
+# Notes:
+# - CheckMATE's configure still hard-requires a Delphes installation
+#   (m4/delphes.m4 errors out without --with-delphes). Since this env
+#   deliberately ships none, point configure at a Delphes built elsewhere,
+#   e.g. --with-delphes=/path/to/Delphes (a standard Delphes tree also
+#   provides the external/ExRootAnalysis and external/fastjet headers).
+# - HepMC2 is a hard configure requirement and therefore kept here.
+# - FastJet headers: the analysis code includes external/fastjet/...
+#   directly; conda-forge ships them as separate packages.
+# - ONNX Runtime, pyhf/spey and the event generators (Pythia, MadGraph)
+#   are all optional and only in environment_full.yaml.
+name: checkmate2
+channels:
+  - conda-forge
+dependencies:
+  - python >=3.10
+  # Core dependencies (required)
+  - root >=6.32.14
+  - hepmc2
+  - fastjet-cxx
+  - fastjet-cxx-devel
+  - numpy
+  - scipy
+  # Build tools
+  - cxx-compiler
+  - autoconf
+  - automake
+  - libtool
+  - make
+  - pkg-config

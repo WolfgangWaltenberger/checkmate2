@@ -1,0 +1,78 @@
+# Minimal variant of the checkmate2 conda package.
+#
+# Built WITHOUT Pythia 8, ONNX Runtime and the pyhf/spey likelihood stack
+# (mirrors environment.yaml). Delphes remains a host/run dependency: it is
+# hard-wired into the CheckMATE core (fritz links -lDelphes unconditionally
+# and the analysis framework includes DelphesClasses/ExRootAnalysis headers),
+# so it cannot be dropped without patching the sources.
+# MadGraph5_aMC@NLO was never a package dependency (it would pin the env to
+# python 3.11 via conda-forge's mg5amcnlo) -- same as the full recipe.
+#
+# The separate package name (checkmate2-minimal, not a different build of
+# checkmate2) lets both variants coexist in one channel unambiguously.
+#
+# Build:
+#   conda build ./recipe-minimal -c conda-forge
+package:
+  name: checkmate2-minimal
+  version: "2.5.0"
+
+source:
+  path: ..
+
+build:
+  number: 0
+  skip: true  # [win or osx]
+
+requirements:
+  build:
+    - {{ compiler('cxx') }}
+    - autoconf
+    - automake
+    - libtool
+    - m4
+    - perl
+    - make
+    - pkg-config
+  host:
+    - python >=3.10
+    - root >=6.32.14
+    - delphes >=3.5
+    - hepmc2
+    - fastjet-cxx-devel
+  run:
+    - python
+    - {{ pin_compatible('root') }}
+    - {{ pin_compatible('delphes') }}
+    - {{ pin_compatible('hepmc2') }}
+    - fastjet-cxx
+    - numpy
+    - scipy
+
+test:
+  commands:
+    - CheckMATE 2>&1 | grep -qiE "usage|checkmate"
+    - fritz 2>&1 | grep -q "Usage"
+    - test -x "$PREFIX/share/CheckMATE/bin/AnalysisManager"
+    - test -f "$PREFIX/share/CheckMATE/source/tools/analysis/src/base/template.cc.raw"
+    - "! ldd $PREFIX/bin/fritz | grep -q 'not found'"
+
+about:
+  home: https://github.com/WolfgangWaltenberger/checkmate2
+  license: GPL-3.0-or-later
+  license_file: COPYING
+  summary: "CheckMATE 2.5 (minimal) -- Confronting LHC data with beyond-SM models; without Pythia 8, ONNX and pyhf/spey"
+  description: |
+    Minimal build variant of CheckMATE 2.5 -- Confronting LHC data with
+    beyond-SM models (conda-forge stack build).
+
+    Compared to the full checkmate2 package this variant omits:
+      - Pythia 8 (no built-in event generation / showering; analyses on
+        pre-existing .hepmc/.lhe event files still work)
+      - ONNX Runtime (analyses using ONNX models not available)
+      - pyhf/jsonpatch/spey (multi-bin likelihood fits, -mb/-mod, not available)
+
+    Delphes is still included and required: CheckMATE's core (fritz and the
+    analysis framework) links against it unconditionally. Note that conda-forge's
+    delphes package itself pulls in pythia8 as a transitive run dependency --
+    CheckMATE is nevertheless built and linked without Pythia (HAVE_PYTHIA off).

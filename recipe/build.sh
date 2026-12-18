@@ -12,6 +12,8 @@ find . -name "*.dirstamp" -delete
 find . -depth -type d \( -name ".deps" -o -name ".libs" -o -name "__pycache__" \) -exec rm -rf {} +
 rm -f py.py download.sh libtool stamp-h1 config.log config.status
 rm -rf autom4te.cache compat tools/fritz/bin tools/analysis/lib
+# the local conda channel (gitignored) must not leak into the shipped source
+rm -rf conda-dist
 rm -f Makefile Makefile.in aclocal.m4 configure config.h
 rm -f bin/CheckMATE bin/AnalysisManager bin/13tev_test.in bin/13tev_testfull2.in
 rm -f data/cards/mg5_default_me5_configuration.txt
